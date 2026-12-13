@@ -6,19 +6,26 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predev": "node scripts/prepare-gaze.mjs",
+    "prebuild": "node scripts/prepare-gaze.mjs",
+    "prepreview": "node scripts/prepare-gaze.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@types/d3-force": "^3.0.10",
     "@xyflow/react": "^12.3.6",
     "d3-force": "^3.0.1",
+    "html2canvas": "^1.4.1",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "webgazer": "3.5.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.4",
+    "@vitejs/plugin-react": "^5.2.0",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
