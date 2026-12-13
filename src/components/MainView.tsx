@@ -17,7 +17,7 @@ export default function MainView({ graph, onOpenExploration }: MainViewProps) {
         <MainPanel onSend={graph.simulate} onOpenExploration={onOpenExploration} />
       </ChatScrollArea>
 
-      <div className="flex min-w-0 w-full flex-col rounded-2xl border-[3px] border-orange-400 bg-[#090709] [&>section]:px-3 lg:h-full lg:w-[37.8%] lg:overflow-y-auto lg:[&>section]:px-8">
+      <div data-gaze-expand className="flex min-w-0 w-full flex-col rounded-2xl border-[3px] border-orange-400 bg-[#090709] [&>section]:px-3 lg:h-full lg:w-[37.8%] lg:overflow-y-auto lg:[&>section]:px-8">
         <GraphPanel
           nodes={graph.nodes}
           edges={graph.edges}

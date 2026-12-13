@@ -1,0 +1,39 @@
+/* Every rule is scoped to evaluator controls; chat styling remains untouched. */
+[id^="webgazer"] { visibility: hidden !important; pointer-events: none !important; }
+.gaze-admin { position: fixed; left: 70px; bottom: 16px; z-index: 100010; font-family: Inter, sans-serif; color: #e9e3f4; font-size: 12px; }
+.gaze-launcher { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 1px solid #ffffff24; border-radius: 50%; background: #1a1029; color: #c4b5d0; }
+.gaze-launcher:hover { color: #fff; border-color: #c4b5fd; }
+.gaze-panel { position: absolute; bottom: 44px; left: -54px; width: min(330px, calc(100vw - 32px)); max-height: calc(100dvh - 88px); overflow-y: auto; background: #160f22; border: 1px solid #8b5cf64d; border-radius: 16px; padding: 16px; box-shadow: 0 12px 40px #0008; display: flex; flex-direction: column; gap: 10px; }
+.gaze-panel-heading { display: flex; align-items: center; justify-content: space-between; }
+.gaze-panel-heading h2 { margin: 0; font-weight: 600; font-size: 14px; }
+.gaze-panel button, .gaze-calibration button { border: 1px solid #ffffff24; background: #ffffff08; border-radius: 8px; padding: 9px 10px; color: #e9e3f4; font: inherit; cursor: pointer; }
+.gaze-panel button:hover:not(:disabled), .gaze-calibration button:hover:not(:disabled) { border-color: #a78bfa; background: #8b5cf622; }
+.gaze-panel button:disabled { opacity: .38; cursor: default; }
+.gaze-panel button:focus-visible, .gaze-launcher:focus-visible, .gaze-calibration button:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 3px; }
+.gaze-panel-heading button { border: 0; padding: 0 4px; font-size: 20px; }
+.gaze-stats { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; color: #c4b5fd; font-variant-numeric: tabular-nums; }
+.gaze-session-id { color: #a99cb8; font-size: 11px; margin: -4px 0 0; }
+.gaze-help, .gaze-consent { color: #c1b6cf; line-height: 1.55; font-size: 11px; margin: 0; }
+.gaze-consent { display: flex; align-items: flex-start; gap: 8px; }
+.gaze-consent input { margin-top: 3px; accent-color: #8b5cf6; }
+.gaze-panel .gaze-primary, .gaze-calibration .gaze-primary { background: #7c3aed; border-color: #8b5cf6; color: #fff; }
+.gaze-actions, .gaze-downloads { display: flex; gap: 6px; }
+.gaze-actions > button { flex: 1; }
+.gaze-downloads > button { padding: 8px; }
+.gaze-downloads > button:first-child { flex: 1; }
+.gaze-error { color: #fbbf9d; border: 1px solid #fb923c44; background: #fb923c0d; border-radius: 8px; padding: 8px; font-size: 12px; line-height: 1.5; margin: 0; }
+.gaze-confirm { padding: 10px; border: 1px solid #fb923c66; border-radius: 10px; line-height: 1.5; display: grid; gap: 10px; }
+.gaze-panel .gaze-danger { color: #fdba74; }
+.gaze-panel .gaze-hide { border: 0; color: #ac9ac4; font-size: 11px; }
+.gaze-legend { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #2563eb, #22c55e, #facc15, #f97316, #ef4444); }
+.gaze-legend-labels { display: flex; justify-content: space-between; font-size: 10px; margin-top: -7px; color: #c1b6cf; }
+.gaze-heatmap { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none !important; z-index: 9999; }
+.gaze-calibration { position: fixed; inset: 0; z-index: 100020; background: #100b1b; color: #ede9f4; font-family: Inter, sans-serif; }
+.gaze-calibration-heading { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: min(600px, 75vw); text-align: center; font-size: 13px; }
+.gaze-calibration-heading h2 { font-size: 18px; margin-bottom: 6px; }
+.gaze-calibration-heading p { margin: 0; }
+.gaze-calibration .gaze-calibration-point { position: absolute; transform: translate(-50%, -50%); width: 42px; height: 42px; border-radius: 50%; background: #292033; border: 2px solid #4b3b60; color: #9787ac; display: flex; align-items: center; justify-content: center; font-size: 14px; padding: 0; }
+.gaze-calibration .gaze-calibration-point.is-current { background: #7c3aed; color: white; border-color: #ddd6fe; }
+.gaze-calibration-cancel { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); font-size: 12px !important; }
+.gaze-calibration-result { position: absolute; inset: 30% 20% auto; display: grid; gap: 16px; font-size: 14px; line-height: 1.5; text-align: center; }
+@media (max-width: 520px) { .gaze-calibration-heading { font-size: 11px; top: 8px; width: 90vw; } .gaze-calibration-result { inset: 25% 8% auto; } }
