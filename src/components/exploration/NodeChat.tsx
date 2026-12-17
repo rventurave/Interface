@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AIIcon, MicIcon, SendIcon } from '../icons/Icons';
 import ChatScrollArea from '../ChatScrollArea';
 
@@ -11,14 +11,28 @@ interface Message {
 interface NodeChatProps {
   nodeId: string | null;
   nodeLabel: string | null;
+  expanded?: boolean;
+  relatedTopics?: string[];
+  onSendMessage?: (nodeId: string) => void;
 }
 
-export default function NodeChat({ nodeId, nodeLabel }: NodeChatProps) {
+export default function NodeChat({ nodeId, nodeLabel, expanded = false, onSendMessage, relatedTopics }: NodeChatProps) {
   const [history, setHistory] = useState<Record<string, Message[]>>({});
-  const [value, setValue] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const value = nodeId ? (drafts[nodeId] ?? '') : '';
+  const inputRef = useRef<HTMLInputElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
   const [listening, setListening] = useState(false);
 
   const messages = nodeId ? (history[nodeId] ?? []) : [];
+
+  useEffect(() => {
+    if (expanded && nodeId) inputRef.current?.focus({ preventScroll: true });
+  }, [expanded, nodeId]);
+
+  useEffect(() => {
+    if (expanded && nodeId) bottomRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [expanded, nodeId, messages.length]);
 
   const handleSubmit = (event?: FormEvent) => {
     event?.preventDefault();
@@ -37,22 +51,38 @@ export default function NodeChat({ nodeId, nodeLabel }: NodeChatProps) {
         { id: `a-${Date.now() + 1}`, role: 'ai', text: aiReply },
       ],
     }));
-    setValue('');
+    setDrafts((prev) => ({ ...prev, [nodeId]: '' }));
+    onSendMessage?.(nodeId);
   };
 
   return (
-    <div className="flex w-full flex-col">
-      {nodeLabel && (
+    <div className={`flex min-h-0 w-full flex-col ${expanded ? 'flex-1' : ''}`}>
+      {expanded && nodeLabel && (
+        <div className="mb-5">
+          <h2 className="text-2xl font-bold">Chat de {nodeLabel}</h2>
+          <p className="mt-2 text-sm text-white/70">Esta conversación pertenece únicamente a este nodo.</p>
+          {relatedTopics && relatedTopics.length > 0 && (
+            <p className="mt-2 text-sm text-violet-300">Temas para explorar: {relatedTopics.join(', ')}.</p>
+          )}
+          <p className="mt-1 text-xs text-white/50">Demo: las respuestas son simuladas.</p>
+        </div>
+      )}
+      {!expanded && nodeLabel && (
         <div className="mb-3 flex items-center justify-between rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-violet-300">
           <span className="break-words">Tema: <strong>{nodeLabel}</strong></span>
         </div>
       )}
 
-      {messages.length > 0 && (
+      {(expanded || messages.length > 0) && (
         <ChatScrollArea
-          className="mb-3 flex max-h-52 flex-col gap-2 overflow-y-auto"
+          className={`mb-3 flex flex-col gap-2 overflow-y-auto ${expanded ? 'min-h-0 flex-1 py-4' : 'max-h-52'}`}
           activityKey={messages.length}
         >
+          {expanded && messages.length === 0 && (
+            <p className="my-auto px-4 text-center text-base text-white/60">
+              ¿Qué te gustaría consultar sobre {nodeLabel}? Tus mensajes de este tema aparecerán aquí.
+            </p>
+          )}
           {messages.map((message) => (
             <div
               key={message.id}
@@ -66,6 +96,7 @@ export default function NodeChat({ nodeId, nodeLabel }: NodeChatProps) {
               {message.text}
             </div>
           ))}
+          <div ref={bottomRef} />
         </ChatScrollArea>
       )}
 
@@ -75,12 +106,15 @@ export default function NodeChat({ nodeId, nodeLabel }: NodeChatProps) {
       >
         <AIIcon className="h-5 w-5 shrink-0 text-violet-300" />
         <input
+          ref={inputRef}
           aria-label="Pregunta sobre el tema seleccionado"
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => {
+            if (nodeId) setDrafts((prev) => ({ ...prev, [nodeId]: event.target.value }));
+          }}
           placeholder={
             nodeLabel
-              ? 'Tu pregunta...'
+              ? `Pregunta sobre ${nodeLabel}...`
               : 'Elige un tema...'
           }
           disabled={!nodeId}

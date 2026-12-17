@@ -3,7 +3,9 @@ interface PreferenceNodeMenuProps {
   y: number;
   label: string;
   isImportant: boolean;
+  isResearchExpanded: boolean;
   onClose: () => void;
+  onExpandResearch: () => void;
   onToggleImportant: () => void;
   onDelete: () => void;
 }
@@ -13,7 +15,9 @@ export default function PreferenceNodeMenu({
   y,
   label,
   isImportant,
+  isResearchExpanded,
   onClose,
+  onExpandResearch,
   onToggleImportant,
   onDelete,
 }: PreferenceNodeMenuProps) {
@@ -35,6 +39,14 @@ export default function PreferenceNodeMenu({
         }}
       >
         <p className="context-menu-heading px-3 py-2 text-sm font-semibold text-white/75">{label}</p>
+        <button
+          type="button"
+          onClick={onExpandResearch}
+          aria-expanded={isResearchExpanded}
+          className="block w-full rounded-lg px-3 py-2 text-left text-sm text-violet-300 transition-colors hover:bg-white/5 hover:text-white"
+        >
+          {isResearchExpanded ? 'Contraer áreas de investigación' : 'Extender áreas de investigación'}
+        </button>
         <button
           type="button"
           onClick={onToggleImportant}

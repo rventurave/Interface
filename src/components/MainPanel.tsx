@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import CareerCard from './CareerCard';
+import { useEffect, useRef, useState } from 'react';
 import ChatInput from './ChatInput';
 import ChatScrollArea from './ChatScrollArea';
 import QuestionCards from './QuestionCards';
@@ -13,20 +12,30 @@ interface Message {
 }
 
 interface MainPanelProps {
-  onSend: () => void;
-  onOpenExploration: () => void;
+  onSend: (text: string) => string[];
 }
 
 export default function MainPanel({
   onSend,
-  onOpenExploration,
 }: MainPanelProps) {
-  const [questions, setQuestions] = useState<Question[]>(() => pickQuestions(3));
+  const [questions, setQuestions] = useState<Question[]>(() => pickQuestions(2));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [leavingId, setLeavingId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [value, setValue] = useState('');
   const [listening, setListening] = useState(false);
+  const latestMessageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (messages.length === 0) return;
+    const frame = window.requestAnimationFrame(() => {
+      latestMessageRef.current?.scrollIntoView({
+        block: 'nearest',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [messages.length]);
 
   const selectedQuestion = questions.find((q) => q.id === selectedId) ?? null;
 
@@ -37,16 +46,17 @@ export default function MainPanel({
   const reload = () => {
     setLeavingId(null);
     setSelectedId(null);
-    setQuestions((prev) => pickQuestions(3, prev.map((q) => q.id)));
+    setQuestions((prev) => pickQuestions(2, prev.map((q) => q.id)));
   };
 
   const submit = () => {
     const text = value.trim();
     if (!text) return;
 
-    const aiReply = selectedQuestion
-      ? `Guardé tu respuesta sobre «${selectedQuestion.title}».`
-      : 'Actualicé tu grafo de preferencias con esa información.';
+    const topics = onSend(text);
+    const aiReply = topics.length > 0
+      ? `Relacioné estos temas en tu grafo: ${topics.join(', ')}.`
+      : 'No encontré temas de computación en ese texto. Prueba con Python, inteligencia artificial, redes o bases de datos.';
 
     setMessages((prev) => [
       ...prev,
@@ -54,7 +64,6 @@ export default function MainPanel({
       { id: `a-${Date.now()}`, role: 'ai', text: aiReply },
     ]);
     setValue('');
-    onSend();
 
     if (selectedId) {
       const answeredId = selectedId;
@@ -102,10 +111,11 @@ export default function MainPanel({
                 {message.text}
               </div>
             ))}
+            <div ref={latestMessageRef} aria-hidden="true" />
           </div>
         ) : (
           <p className="conversation-intro mx-auto max-w-md text-center text-base text-white/75">
-            Comparte tus intereses para empezar.
+            Comparte tus intereses para descubrir temas y cursos relacionados. Por ejemplo: «Me interesa Python y la inteligencia artificial».
           </p>
         )}
       </ChatScrollArea>
@@ -126,14 +136,12 @@ export default function MainPanel({
           placeholder={
             selectedQuestion
               ? 'Tu respuesta...'
-              : 'Tus intereses...'
+              : 'Cuéntame tus cursos favoritos o qué te gustaría aprender...'
           }
           listening={listening}
           onToggleListening={() => setListening((prev) => !prev)}
         />
       </div>
-
-      <CareerCard onClick={onOpenExploration} />
     </section>
   );
 }

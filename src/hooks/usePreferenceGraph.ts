@@ -11,10 +11,11 @@ import {
   type Simulation,
   type SimulationNodeDatum,
 } from 'd3-force';
-import { initialNodes } from '../data/initialGraph';
 import type { NodeKind, ProfileNodeData } from '../types/graph';
 import type { Area, Feedback } from '../types/exploration';
+import { getResearchAreas } from '../data/researchAreas';
 import { buildEdges } from '../utils/edges';
+import { COMPUTING_TOPICS, findComputingTopics } from '../data/computingTopics';
 
 interface ForceNode extends SimulationNodeDatum {
   id: string;
@@ -25,61 +26,47 @@ interface ForceLink {
   target: string;
 }
 
-type SimulationSample = {
-  label: string;
-  kind: NodeKind;
-  score: number;
-  tags: string[];
-};
-
-const SAMPLES: SimulationSample[] = [
-  { label: 'Procesamiento de lenguaje', kind: 'preference', score: 86, tags: ['ia', 'cognición'] },
-  { label: 'Ética en IA', kind: 'preference', score: 84, tags: ['ia'] },
-  { label: 'Robótica', kind: 'preference', score: 80, tags: ['ia'] },
-  { label: 'UX Research', kind: 'experience', score: 76, tags: ['diseño', 'interfaces'] },
-  { label: 'Bases de datos', kind: 'experience', score: 82, tags: ['datos'] },
-  { label: 'Filosofía de la mente', kind: 'knowledge', score: 74, tags: ['cognición'] },
-  { label: 'Estadística', kind: 'knowledge', score: 79, tags: ['datos'] },
-  { label: 'Curso de Álgebra lineal', kind: 'information', score: 80, tags: ['ia', 'datos'] },
-];
-
-function seedNodes(): Node[] {
-  return initialNodes.map((node, index) => {
-    const angle = (index / initialNodes.length) * Math.PI * 2;
-    const radius = 240;
-    return {
-      ...node,
-      position: {
-        x: Math.cos(angle) * radius,
-        y: Math.sin(angle) * radius,
-      },
-    };
-  });
-}
-
 function makeNode(
   kind: NodeKind,
   label: string,
-  score: number,
+  score: number | undefined,
   tags: string[],
 ): Node {
+  const id = `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   return {
-    id: `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id,
     type: 'profile',
     position: { x: (Math.random() - 0.5) * 140, y: (Math.random() - 0.5) * 140 },
-    data: { label, kind, score, tags },
+    data: { label, kind, score, tags, conversationId: id, isResearched: false },
   };
 }
 
+function updateResearchVisibility(nodes: Node[]): Node[] {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const visibility = new Map<string, boolean>();
+  const isHidden = (node: Node): boolean => {
+    if (visibility.has(node.id)) return visibility.get(node.id)!;
+    const parentId = (node.data as unknown as ProfileNodeData).researchParentId;
+    const parent = parentId ? byId.get(parentId) : undefined;
+    const hidden = !!parentId && (!parent || parent.data.isResearchExpanded === false || isHidden(parent));
+    visibility.set(node.id, hidden);
+    return hidden;
+  };
+  return nodes.map((node) => {
+    const hidden = isHidden(node);
+    return !!node.hidden === hidden ? node : { ...node, hidden };
+  });
+}
+
 export function usePreferenceGraph() {
-  const [nodes, setNodes, onNodesChange] = useNodesState(seedNodes());
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
 
   const nodeSignature = useMemo(
     () =>
       nodes
         .map((node) => {
           const data = node.data as unknown as ProfileNodeData;
-          return `${node.id}:${data.label}:${data.score}:${(data.tags ?? []).join(',')}`;
+          return `${node.id}:${node.hidden}:${data.isResearchExpanded}:${data.label}:${data.score}:${(data.tags ?? []).join(',')}`;
         })
         .join('|'),
     [nodes],
@@ -93,7 +80,7 @@ export function usePreferenceGraph() {
   } | null>(null);
 
   useEffect(() => {
-    const forceNodes: ForceNode[] = nodes.map((node) => ({
+    const forceNodes: ForceNode[] = nodes.filter((node) => !node.hidden).map((node) => ({
       id: node.id,
       x: node.position.x,
       y: node.position.y,
@@ -175,10 +162,97 @@ export function usePreferenceGraph() {
     }
   }, []);
 
-  const simulate = useCallback(() => {
-    const sample = SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
-    const node = makeNode(sample.kind, sample.label, sample.score, sample.tags);
-    setNodes((prev) => [...prev, node]);
+  const addInterest = useCallback((text: string) => {
+    const topics = findComputingTopics(text);
+    setNodes((prev) => {
+      const existing = new Set(prev.map((node) => node.data.topicId));
+      const additions = topics.filter((topic) => !existing.has(topic.id)).map((topic) => {
+        const tags = topic.parents.map((id) =>
+          COMPUTING_TOPICS.find((entry) => entry.id === id)!.label,
+        );
+        const node = makeNode(topic.parents.length === 0 ? 'information' : 'knowledge', topic.label, undefined, tags);
+        return {
+          ...node,
+          id: `topic-${topic.id}`,
+          data: { ...node.data, topicId: topic.id, parentTopicIds: topic.parents, isNew: true },
+        };
+      });
+      const previousNodes = prev.map((node) => node.data.isNew
+        ? { ...node, data: { ...node.data, isNew: false } }
+        : node);
+      return [...previousNodes, ...additions];
+    });
+    return topics.map((topic) => topic.label);
+  }, [setNodes]);
+
+  const expandResearch = useCallback((id: string) => {
+    setNodes((prev) => {
+      const parent = prev.find((node) => node.id === id);
+      if (!parent) return prev;
+      const data = parent.data as unknown as ProfileNodeData;
+      const isExpanded = data.isResearchExpanded ?? prev.some((node) =>
+        node.data.researchParentId === id && !node.hidden,
+      );
+      if (isExpanded) {
+        return updateResearchVisibility(prev.map((node) => node.id === id
+          ? { ...node, data: { ...node.data, isResearchExpanded: false } }
+          : node));
+      }
+      const areas = getResearchAreas(data.topicId, data.label, data.researchAreaId);
+      const existing = new Set(prev.map((node) => node.id));
+      const proposals = [
+        ...areas.map((area) => ({ label: area.label, areaId: area.id, topics: area.topics, isAdd: false })),
+        { label: 'Agregar mi área', areaId: 'custom', topics: [] as string[], isAdd: true },
+      ];
+      const additions = proposals.flatMap((proposal, index) => {
+        const childId = `research-${id}-${proposal.areaId}`;
+        if (existing.has(childId)) return [];
+        const angle = (index / proposals.length) * Math.PI * 2;
+        const node = makeNode('knowledge', proposal.label, undefined, []);
+        return [{
+          ...node,
+          id: childId,
+          position: { x: parent.position.x + Math.cos(angle) * 180, y: parent.position.y + Math.sin(angle) * 180 },
+          data: {
+            ...node.data, isResearchArea: true, researchParentId: id,
+            isAddResearchArea: proposal.isAdd, researchAreaId: proposal.isAdd ? undefined : proposal.areaId,
+            researchTopics: proposal.topics,
+          },
+        }];
+      });
+      const expandedNodes = prev.map((node) => node.id === id
+        ? { ...node, data: { ...node.data, isResearchExpanded: true } }
+        : node);
+      return updateResearchVisibility([...expandedNodes, ...additions]);
+    });
+  }, [setNodes]);
+
+  const revealNode = useCallback((id: string) => {
+    setNodes((prev) => {
+      const target = prev.find((node) => node.id === id);
+      if (!target?.hidden) return prev;
+      const byId = new Map(prev.map((node) => [node.id, node]));
+      const ancestors = new Set<string>();
+      let parentId = (target.data as unknown as ProfileNodeData).researchParentId;
+      while (parentId && !ancestors.has(parentId)) {
+        ancestors.add(parentId);
+        parentId = (byId.get(parentId)?.data as unknown as ProfileNodeData | undefined)?.researchParentId;
+      }
+      return updateResearchVisibility(prev.map((node) => ancestors.has(node.id)
+        ? { ...node, data: { ...node.data, isResearchExpanded: true } }
+        : node));
+    });
+  }, [setNodes]);
+
+  const addResearchArea = useCallback((parentId: string, label: string) => {
+    const clean = label.trim().slice(0, 100);
+    if (!clean) return;
+    setNodes((prev) => {
+      if (!prev.some((node) => node.id === parentId)) return prev;
+      return prev.map((node) => node.id === `research-${parentId}-custom` && node.data.isAddResearchArea
+        ? { ...node, data: { ...node.data, label: clean, isAddResearchArea: false } }
+        : node);
+    });
   }, [setNodes]);
 
   const addFromArea = useCallback(
@@ -222,6 +296,12 @@ export function usePreferenceGraph() {
     [setNodes],
   );
 
+  const markResearched = useCallback((id: string) => {
+    setNodes((prev) => prev.map((node) => node.id === id && !node.data.isAddResearchArea && !node.data.isResearched
+      ? { ...node, data: { ...node.data, isResearched: true } }
+      : node));
+  }, [setNodes]);
+
   const toggleImportant = useCallback(
     (id: string) => {
       setNodes((prev) =>
@@ -240,7 +320,21 @@ export function usePreferenceGraph() {
 
   const deleteNode = useCallback(
     (id: string) => {
-      setNodes((prev) => prev.filter((node) => node.id !== id));
+      setNodes((prev) => {
+        const removed = new Set([id]);
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const node of prev) {
+            const parentId = (node.data as unknown as ProfileNodeData).researchParentId;
+            if (parentId && removed.has(parentId) && !removed.has(node.id)) {
+              removed.add(node.id);
+              changed = true;
+            }
+          }
+        }
+        return prev.filter((node) => !removed.has(node.id));
+      });
     },
     [setNodes],
   );
@@ -252,9 +346,13 @@ export function usePreferenceGraph() {
     onNodeDragStart: handleNodeDragStart,
     onNodeDrag: handleNodeDrag,
     onNodeDragStop: handleNodeDragStop,
-    simulate,
+    addInterest,
+    expandResearch,
+    revealNode,
+    addResearchArea,
     addFromArea,
     addConcept,
+    markResearched,
     toggleImportant,
     deleteNode,
   };

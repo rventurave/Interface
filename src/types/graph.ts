@@ -6,6 +6,18 @@ export interface ProfileNodeData {
   score?: number;
   tags?: string[];
   important?: boolean;
+  isNew?: boolean;
+  isChatActive?: boolean;
+  isResearched?: boolean;
+  conversationId?: string;
+  isResearchArea?: boolean;
+  isResearchExpanded?: boolean;
+  isAddResearchArea?: boolean;
+  researchAreaId?: string;
+  researchTopics?: string[];
+  researchParentId?: string;
+  topicId?: string;
+  parentTopicIds?: string[];
 }
 
 export const NODE_RADIUS = 22;

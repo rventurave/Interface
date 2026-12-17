@@ -37,7 +37,7 @@ export default function NodeDetail({ node, onClose }: NodeDetailProps) {
         </span>
       )}
 
-      <div className="mt-3 flex items-center gap-3">
+      {data.score != null && <div className="mt-3 flex items-center gap-3">
         <div className="h-1.5 flex-1 rounded-full bg-white/5">
           <div
             className="h-full rounded-full"
@@ -45,7 +45,7 @@ export default function NodeDetail({ node, onClose }: NodeDetailProps) {
           />
         </div>
         <span className="text-sm font-semibold text-white">{data.score}%</span>
-      </div>
+      </div>}
 
       {data.tags && data.tags.length > 0 && (
         <div className="mt-4">
@@ -66,7 +66,7 @@ export default function NodeDetail({ node, onClose }: NodeDetailProps) {
       )}
 
       <p className="mt-4 text-sm text-white/75">
-        Las conexiones indican etiquetas compartidas.
+        {data.topicId ? 'Las flechas conectan cada tema o curso con su área de conocimiento.' : 'Las conexiones indican etiquetas compartidas.'}
       </p>
     </div>
   );

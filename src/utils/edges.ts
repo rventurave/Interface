@@ -58,13 +58,16 @@ function relevance(a: Node, b: Node): number {
 }
 
 export function buildEdges(nodes: Node[]): Edge[] {
-  const profiles = nodes.filter((node) => node.type === 'profile');
+  const profiles = nodes.filter((node) => node.type === 'profile' && !node.hidden);
   const candidates: { a: Node; b: Node; relevance: number }[] = [];
 
   for (let i = 0; i < profiles.length; i++) {
     for (let j = i + 1; j < profiles.length; j++) {
       const a = profiles[i];
       const b = profiles[j];
+      if (dataOf(a).isResearchArea || dataOf(b).isResearchArea) continue;
+      // Los temas del catálogo se conectan por su jerarquía, no por coincidencias de etiquetas.
+      if (dataOf(a).topicId && dataOf(b).topicId) continue;
       if (!shareTag(a, b)) continue;
       candidates.push({ a, b, relevance: relevance(a, b) });
     }
@@ -132,6 +135,21 @@ export function buildEdges(nodes: Node[]): Edge[] {
   // Luego rellena con las relaciones más relevantes hasta el tope por nodo.
   for (const { a, b } of candidates) {
     addCandidate(a, b);
+  }
+
+  const topicNodes = new Map(profiles.filter((node) => dataOf(node).topicId)
+    .map((node) => [dataOf(node).topicId!, node]));
+  for (const node of topicNodes.values()) {
+    for (const parentId of dataOf(node).parentTopicIds ?? []) {
+      const parentNode = topicNodes.get(parentId);
+      if (parentNode) edges.push(makeEdge(node.id, parentNode.id));
+    }
+  }
+
+  const nodeIds = new Set(profiles.map((node) => node.id));
+  for (const node of profiles) {
+    const parentId = dataOf(node).researchParentId;
+    if (parentId && nodeIds.has(parentId)) edges.push(makeEdge(node.id, parentId));
   }
 
   return edges;

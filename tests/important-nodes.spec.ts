@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test';
+
+test('lista los importantes y abre el chat de un nodo de una rama contraída', async ({ page }) => {
+  await page.goto('./');
+  const list = page.getByRole('region', { name: 'Nodos importantes', exact: true });
+  await expect(list.getByText('Aún no hay nodos importantes.', { exact: true })).toBeVisible();
+  const input = page.getByRole('textbox', { name: 'Intereses o respuesta a la pregunta elegida' });
+  await input.fill('Python');
+  await input.press('Enter');
+  const python = page.locator('[data-id="topic-python"]');
+  await python.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Marcar como importante', exact: true }).click();
+  await expect(list.getByRole('button', { name: 'Abrir chat de Python', exact: true })).toBeVisible();
+  await python.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Extender áreas de investigación', exact: true }).click();
+  const child = page.locator('[data-id="research-topic-python-datos"]');
+  await child.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Marcar como importante', exact: true }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await python.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Contraer áreas de investigación', exact: true }).click();
+  await expect(child).toHaveCount(0);
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await list.getByRole('button', { name: 'Abrir chat de Ciencia de Datos', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Chat de Ciencia de Datos', exact: true })).toBeVisible();
+  await expect(child).toBeVisible();
+  await expect(list.getByRole('button', { name: 'Abrir chat de Ciencia de Datos', exact: true })).toHaveAttribute('aria-current', 'true');
+  await list.getByRole('button', { name: 'Quitar marca de importante de Ciencia de Datos', exact: true }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(child.getByTitle('Marcado como importante')).toHaveCount(0);
+  await python.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Eliminar', exact: true }).click();
+  await expect(list.getByText('Aún no hay nodos importantes.', { exact: true })).toBeVisible();
+  await expect(list.getByRole('listitem')).toHaveCount(0);
+});

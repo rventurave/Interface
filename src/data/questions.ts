@@ -6,49 +6,49 @@ export interface Question {
 
 export const QUESTIONS_POOL: Question[] = [
   {
-    id: 'q-tema',
-    title: '¿Qué tema te gustaría investigar?',
-    description: 'Cuéntame sobre un área que te llame la atención.',
+    id: 'q-cursos',
+    title: '¿Qué cursos te gustan más?',
+    description: 'Menciona cursos y qué te llama la atención de ellos.',
   },
   {
-    id: 'q-experiencia',
-    title: '¿Qué experiencia tienes en investigación?',
-    description: 'Proyectos, cursos o trabajos previos.',
+    id: 'q-fortalezas',
+    title: '¿En qué temas destacas?',
+    description: 'Cuéntanos qué conocimientos te gustaría aprovechar al investigar.',
   },
   {
-    id: 'q-areas',
-    title: '¿Qué áreas de conocimiento te interesan?',
-    description: 'Menciona los temas que te apasionan.',
+    id: 'q-curiosidad',
+    title: '¿Qué temas despiertan tu curiosidad?',
+    description: 'Puede ser algo que viste en clase y te dejó con curiosidad.',
   },
   {
-    id: 'q-herramientas',
-    title: '¿Qué herramientas o tecnologías usas?',
-    description: 'Lenguajes, frameworks o software.',
-  },
-  {
-    id: 'q-aprender',
-    title: '¿Qué te gustaría aprender próximamente?',
-    description: 'Nuevas habilidades o temas.',
+    id: 'q-proyectos',
+    title: '¿Qué proyectos has disfrutado realizar?',
+    description: 'Describe el proyecto, sus herramientas y la parte que más te gustó.',
   },
   {
     id: 'q-problemas',
-    title: '¿Qué tipo de problemas te gusta resolver?',
-    description: 'Teóricos, prácticos, sociales o técnicos.',
+    title: '¿Qué problema te gustaría resolver?',
+    description: 'Piensa en una dificultad de tu universidad, comunidad o trabajo.',
   },
   {
-    id: 'q-evitar',
-    title: '¿Qué prefieres evitar en tu trabajo?',
-    description: 'Tareas o áreas que no disfrutas.',
+    id: 'q-habilidades',
+    title: '¿Qué habilidades te gustaría desarrollar?',
+    description: 'Cuéntanos qué habilidades te gustaría adquirir o fortalecer.',
   },
   {
-    id: 'q-carrera',
-    title: '¿Cómo conectas tu carrera con tus intereses?',
-    description: 'Relación entre lo que estudias y lo que te gusta.',
+    id: 'q-investigar',
+    title: '¿Qué tema te gustaría investigar?',
+    description: 'Menciona un tema o área que quieras explorar en tu investigación.',
   },
   {
-    id: 'q-proyecto',
-    title: '¿Tienes algún proyecto en mente?',
-    description: 'Una idea o problema que quieras explorar.',
+    id: 'q-aplicacion',
+    title: '¿Dónde te gustaría aplicar tus conocimientos?',
+    description: 'Por ejemplo: educación, salud, medioambiente o videojuegos.',
+  },
+  {
+    id: 'q-mejorar',
+    title: '¿Qué te gustaría crear o mejorar?',
+    description: 'Cuéntanos qué cambiarías y qué tema de computación podría ayudarte.',
   },
 ];
 

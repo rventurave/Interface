@@ -20,7 +20,7 @@ export default function QuestionCards({
     <div className="question-group">
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium tracking-normal text-white/75">
-          Elige una pregunta
+          Responde para descubrir tu tema
         </span>
         <button
           type="button"
@@ -44,6 +44,7 @@ export default function QuestionCards({
               type="button"
               onClick={() => onSelect(question.id)}
               aria-pressed={isSelected}
+              title={question.description}
               className={`question-choice flex max-w-full items-center gap-2 rounded-2xl border px-3 py-2.5 text-left text-sm transition-all duration-300 ${
                 isSelected
                   ? 'question-choice--selected border-primary/70 bg-primary/15 text-white'

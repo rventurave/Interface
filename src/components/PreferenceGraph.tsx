@@ -20,6 +20,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import PreferenceNodeMenu from './PreferenceNodeMenu';
 import ProfileNode from './ProfileNode';
+import AddResearchAreaDialog from './AddResearchAreaDialog';
 import { KIND_COLORS, type ProfileNodeData } from '../types/graph';
 
 const nodeTypes = { profile: ProfileNode } satisfies NodeTypes;
@@ -31,7 +32,9 @@ interface PreferenceGraphProps {
   onNodeDragStart: OnNodeDrag;
   onNodeDrag: OnNodeDrag;
   onNodeDragStop: OnNodeDrag;
-  onSelectNode: (id: string | null) => void;
+  onAddResearchArea: (parentId: string, label: string) => void;
+  onExpandResearch: (id: string) => void;
+  onSelectNode: (id: string) => void;
   onToggleImportant: (id: string) => void;
   onDeleteNode: (id: string) => void;
 }
@@ -43,27 +46,38 @@ export default function PreferenceGraph({
   onNodeDragStart,
   onNodeDrag,
   onNodeDragStop,
+  onAddResearchArea,
+  onExpandResearch,
   onSelectNode,
   onToggleImportant,
   onDeleteNode,
 }: PreferenceGraphProps) {
+  const [addingParentId, setAddingParentId] = useState<string | null>(null);
+  const addingParent = nodes.find((node) => node.id === addingParentId);
   const instanceRef = useRef<ReactFlowInstance | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; node: Node } | null>(
     null,
   );
 
+  const visibleNodeCount = nodes.filter((node) => !node.hidden).length;
+
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    // Reencuadra también cuando la simulación ya ha separado los nodos nuevos.
+    const timers = [900, 2500].map((delay) => window.setTimeout(() => {
       instanceRef.current?.fitView({ padding: 0.2 });
-    }, 900);
-    return () => window.clearTimeout(timer);
-  }, []);
+    }, delay));
+    return () => timers.forEach(window.clearTimeout);
+  }, [visibleNodeCount]);
 
   const closeMenu = useCallback(() => setMenu(null), []);
 
   const handleNodeContextMenu = useCallback(
     (event: ReactMouseEvent, node: Node) => {
       event.preventDefault();
+      if (node.data.isAddResearchArea) {
+        setAddingParentId(String(node.data.researchParentId));
+        return;
+      }
       setMenu({ x: event.clientX, y: event.clientY, node });
     },
     [],
@@ -83,12 +97,16 @@ export default function PreferenceGraph({
         onNodeDragStart={onNodeDragStart}
         onNodeDrag={onNodeDrag}
         onNodeDragStop={onNodeDragStop}
-        onNodeClick={(_event, node) => onSelectNode(node.id)}
-        onNodeContextMenu={handleNodeContextMenu}
-        onPaneClick={() => {
-          onSelectNode(null);
+        onNodeClick={(_event, node) => {
           closeMenu();
+          if (node.data.isAddResearchArea) {
+            setAddingParentId(String(node.data.researchParentId));
+          } else {
+            onSelectNode(node.id);
+          }
         }}
+        onNodeContextMenu={handleNodeContextMenu}
+        onPaneClick={closeMenu}
         onInit={(instance) => {
           instanceRef.current = instance;
         }}
@@ -99,7 +117,7 @@ export default function PreferenceGraph({
         <Background color="#3b2a63" gap={24} size={1} />
         <Controls showInteractive={false} />
         <MiniMap
-          nodeColor={(node) => KIND_COLORS[(node.data as unknown as ProfileNodeData).kind]}
+          nodeColor={(node) => node.data.isChatActive ? '#22C55E' : node.data.isResearched ? '#FACC15' : KIND_COLORS[node.data.topicId === 'computacion' ? 'experience' : node.data.topicId ? 'knowledge' : (node.data as unknown as ProfileNodeData).kind]}
           maskColor="rgba(5,5,5,0.85)"
           pannable
           zoomable
@@ -107,13 +125,30 @@ export default function PreferenceGraph({
         />
       </ReactFlow>
 
+      {addingParent && (
+        <AddResearchAreaDialog
+          parentLabel={String(addingParent.data.label)}
+          onClose={() => setAddingParentId(null)}
+          onSubmit={(label) => {
+            onAddResearchArea(addingParent.id, label);
+            setAddingParentId(null);
+          }}
+        />
+      )}
       {menu && menuData && (
         <PreferenceNodeMenu
           x={menu.x}
           y={menu.y}
           label={menuData.label}
           isImportant={menuData.important ?? false}
+          isResearchExpanded={menuData.isResearchExpanded ?? nodes.some((node) =>
+            node.data.researchParentId === menu.node.id && !node.hidden,
+          )}
           onClose={closeMenu}
+          onExpandResearch={() => {
+            onExpandResearch(menu.node.id);
+            closeMenu();
+          }}
           onToggleImportant={() => {
             onToggleImportant(menu.node.id);
             closeMenu();
